@@ -1,0 +1,14 @@
+public import Apple
+public import CommonMark
+
+extension Apple {
+    public enum DocC {}
+}
+
+extension Apple.DocC {
+    public static let starts: [any CommonMark.Parser.Start] = [Directive.Start()]
+
+    public static var parser: CommonMark.Parser {
+        CommonMark.Parser(starts: starts)
+    }
+}
