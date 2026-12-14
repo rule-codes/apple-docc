@@ -27,11 +27,14 @@ extension Apple.DocC.Directive {
             switch container.kind {
             case .document:
                 return true
+
             case .extension:
                 return (container.block as? Open)?.state == .contents
+
             case .paragraph:
                 if container.parent == .document { return true }
                 return (container.parentBlock as? Open)?.state == .contents
+
             default:
                 return false
             }
@@ -42,6 +45,7 @@ extension Apple.DocC.Directive {
             case UInt8(ascii: "("), UInt8(ascii: ")"), UInt8(ascii: ","), UInt8(ascii: ":"),
                 UInt8(ascii: "{"), 0x20, 0x09, 0x0A:
                 true
+
             default:
                 false
             }

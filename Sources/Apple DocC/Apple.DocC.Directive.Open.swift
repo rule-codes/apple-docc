@@ -34,6 +34,7 @@ extension Apple.DocC.Directive.Open {
         switch state {
         case .arguments:
             return .matched
+
         case .contents:
             if !line.isBlank {
                 let inner = indentation ?? line.indent
@@ -42,6 +43,7 @@ extension Apple.DocC.Directive.Open {
                 line.findNextNonspace()
             }
             return .matched
+
         case .name, .done:
             return .unmatched
         }

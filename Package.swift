@@ -30,6 +30,7 @@ let package = Package(
             name: "Apple DocC Tests",
             dependencies: [
                 .target(name: "Apple DocC"),
+                .product(name: "Apple", package: "apple"),
                 .product(name: "CommonMark", package: "commonmark"),
             ]
         ),

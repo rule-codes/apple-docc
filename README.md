@@ -1,6 +1,27 @@
 # apple-docc
 
-Use this package when you read Markdown with the syntax that Apple's DocC adds to CommonMark: block directives such as `@Video(source: "a.mp4")` or `@Button(/path) { … }`, and asides such as `> Note: …`. Parse with `Apple.DocC.parser`, or add `Apple.DocC.starts` to the starts of a `CommonMark.Parser` beside other extensions; a directive is the block extension `Apple.DocC.Directive`. Read a block quote as an aside with `Apple.DocC.Aside(quote:)`.
+Use this package when you read Markdown with the syntax that Apple's DocC adds to CommonMark: block directives such as @Video(source: "a.mp4") or @Button(/path) { … }, and asides such as > Note: ….
+
+Class: standard.
+
+Licence: AGPL 3.0 only, or the [commercial licence](https://rule.codes/licence), from €1,000 a year.
+
+## Install
+
+- `.package(url: "https://github.com/rule-codes/apple-docc", branch: "main")`
+- `.product(name: "Apple DocC", package: "apple-docc")`
+
+## Products
+
+- `Apple DocC` (library)
+
+## Platforms
+
+- macOS 27
+- iOS 27
+- tvOS 27
+- watchOS 27
+- visionOS 27
 
 ## Laws
 
