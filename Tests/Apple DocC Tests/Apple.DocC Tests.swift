@@ -91,4 +91,22 @@ struct `Apple.DocC Tests` {
         #expect(aside.kind == .note)
         #expect(Apple.DocC.Aside.Kind(name: "SeeAlso").displayName == "See Also")
     }
+
+    @Test
+    func `a block quote inside a list item is read as an aside`() {
+        let document = CommonMark.Parser().parse("> Tip: Top\n\n- > Note: Nested\n")
+        let blocks = Apple.DocC.Aside.read(document.blocks)
+        guard case .extension(let top as Apple.DocC.Aside) = blocks.first else {
+            Issue.record("the quote is an aside")
+            return
+        }
+        #expect(top.kind.name == "Tip")
+        guard case .list(let list) = blocks.last,
+            case .extension(let nested as Apple.DocC.Aside) = list.items.first?.blocks.first
+        else {
+            Issue.record("the quote in the list item is an aside")
+            return
+        }
+        #expect(nested.kind == .note)
+    }
 }
