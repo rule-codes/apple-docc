@@ -1,3 +1,4 @@
+import ASCII
 public import Apple
 public import CommonMark
 
@@ -50,7 +51,7 @@ extension Apple.DocC.Directive.Open {
     }
 
     func closes(_ line: CommonMark.Parser.Line) -> Bool {
-        state == .contents && line.byte(at: line.nextNonspace) == UInt8(ascii: "}")
+        state == .contents && line.byte(at: line.nextNonspace) == .ascii.rightCurlyBracket
     }
 
     mutating func add(_ line: CommonMark.Parser.Line) {
@@ -64,11 +65,11 @@ extension Apple.DocC.Directive.Open {
         .extension(Apple.DocC.Directive(name: name, arguments: arguments, blocks: blocks))
     }
 
-    mutating func read(_ bytes: [UInt8], from start: Int, opening: Bool) {
+    mutating func read(_ bytes: [Byte], from start: Int, opening: Bool) {
         var index = start
         if opening {
             index = Self.skipSpaces(bytes, from: index)
-            if index < bytes.count, bytes[index] == UInt8(ascii: "(") {
+            if index < bytes.count, bytes[index] == .ascii.leftParenthesis {
                 state = .arguments
                 index += 1
             }
@@ -77,39 +78,39 @@ extension Apple.DocC.Directive.Open {
             index = Self.skipSpaces(bytes, from: index)
             let segmentStart = index
             var isQuoted = false
-            while index < bytes.count, bytes[index] != 0x0A {
+            while index < bytes.count, bytes[index] != .ascii.lf {
                 let byte = bytes[index]
-                if byte == UInt8(ascii: "\\") {
+                if byte == .ascii.backslash {
                     index += 2
                     continue
                 }
-                if byte == UInt8(ascii: "\"") {
+                if byte == .ascii.quotationMark {
                     isQuoted.toggle()
-                } else if byte == UInt8(ascii: ")"), !isQuoted {
+                } else if byte == .ascii.rightParenthesis, !isQuoted {
                     break
                 }
                 index += 1
             }
             let segmentEnd = min(index, bytes.count)
             var trimmedEnd = segmentEnd
-            while trimmedEnd > segmentStart, bytes[trimmedEnd - 1] == 0x0A { trimmedEnd -= 1 }
+            while trimmedEnd > segmentStart, bytes[trimmedEnd - 1] == .ascii.lf { trimmedEnd -= 1 }
             if trimmedEnd > segmentStart {
                 arguments.append(String(decoding: bytes[segmentStart..<trimmedEnd], as: UTF8.self))
             }
-            guard index < bytes.count, bytes[index] == UInt8(ascii: ")") else { return }
+            guard index < bytes.count, bytes[index] == .ascii.rightParenthesis else { return }
             index += 1
         }
         index = Self.skipSpaces(bytes, from: index)
-        if index < bytes.count, bytes[index] == UInt8(ascii: "{") {
+        if index < bytes.count, bytes[index] == .ascii.leftCurlyBracket {
             state = .contents
         } else {
             state = .done
         }
     }
 
-    static func skipSpaces(_ bytes: [UInt8], from start: Int) -> Int {
+    static func skipSpaces(_ bytes: [Byte], from start: Int) -> Int {
         var index = start
-        while index < bytes.count, bytes[index] == 0x20 || bytes[index] == 0x09 { index += 1 }
+        while index < bytes.count, bytes[index] == .ascii.space || bytes[index] == .ascii.tab { index += 1 }
         return index
     }
 }

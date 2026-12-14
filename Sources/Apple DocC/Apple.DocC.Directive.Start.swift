@@ -1,3 +1,4 @@
+import ASCII
 public import Apple
 public import CommonMark
 
@@ -12,7 +13,7 @@ extension Apple.DocC.Directive {
             guard !line.isIndented, Self.admits(container) else { return nil }
             let bytes = line.bytes
             var index = line.nextNonspace
-            guard index < bytes.count, bytes[index] == UInt8(ascii: "@") else { return nil }
+            guard index < bytes.count, bytes[index] == .ascii.commercialAt else { return nil }
             index += 1
             let nameStart = index
             while index < bytes.count, !Self.endsName(bytes[index]) { index += 1 }
@@ -40,10 +41,10 @@ extension Apple.DocC.Directive {
             }
         }
 
-        static func endsName(_ byte: UInt8) -> Bool {
+        static func endsName(_ byte: Byte) -> Bool {
             switch byte {
-            case UInt8(ascii: "("), UInt8(ascii: ")"), UInt8(ascii: ","), UInt8(ascii: ":"),
-                UInt8(ascii: "{"), 0x20, 0x09, 0x0A:
+            case .ascii.leftParenthesis, .ascii.rightParenthesis, .ascii.comma, .ascii.colon,
+                .ascii.leftCurlyBracket, .ascii.space, .ascii.tab, .ascii.lf:
                 true
 
             default:

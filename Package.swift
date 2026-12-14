@@ -16,6 +16,7 @@ let package = Package(
     ],
     dependencies: [
         .package(url: "https://github.com/rule-codes/apple", branch: "main"),
+        .package(url: "https://github.com/rule-codes/ascii", branch: "main"),
         .package(url: "https://github.com/rule-codes/commonmark", branch: "main"),
     ],
     targets: [
@@ -23,6 +24,7 @@ let package = Package(
             name: "Apple DocC",
             dependencies: [
                 .product(name: "Apple", package: "apple"),
+                .product(name: "ASCII", package: "ascii"),
                 .product(name: "CommonMark", package: "commonmark"),
             ]
         ),
