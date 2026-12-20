@@ -93,11 +93,7 @@ extension Apple.DocC.Directive.Open {
             index += 1
         }
         index = Self.skipSpaces(bytes, from: index)
-        if index < bytes.count, bytes[index] == .ascii.leftCurlyBracket {
-            state = .contents
-        } else {
-            state = .done
-        }
+        state = if index < bytes.count, bytes[index] == .ascii.leftCurlyBracket { .contents } else { .done }
     }
 
     static func skipSpaces(_ bytes: [Byte], from start: Int) -> Int {
