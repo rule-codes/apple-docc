@@ -9,6 +9,8 @@ extension Apple.DocC {
     public static let starts: [any CommonMark.Parser.Start] = [Directive.Start()]
 
     public static var parser: CommonMark.Parser {
-        CommonMark.Parser(starts: starts)
+        var parser = CommonMark.Parser()
+        parser.starts = starts
+        return parser
     }
 }

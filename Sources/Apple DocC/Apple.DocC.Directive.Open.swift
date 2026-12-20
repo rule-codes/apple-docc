@@ -1,5 +1,6 @@
 import ASCII
 public import Apple
+import Cardinal
 public import CommonMark
 
 extension Apple.DocC.Directive {
@@ -12,15 +13,6 @@ extension Apple.DocC.Directive {
         init(name: String) {
             self.name = name
         }
-    }
-}
-
-extension Apple.DocC.Directive.Open {
-    enum State: Equatable {
-        case name
-        case arguments
-        case contents
-        case done
     }
 }
 
@@ -40,7 +32,7 @@ extension Apple.DocC.Directive.Open {
             if !line.isBlank {
                 let inner = indentation ?? line.indent
                 indentation = inner
-                line.advance(by: min(line.indent, inner), columns: true)
+                line.advance(by: Cardinal(UInt(min(line.indent, inner))), in: .columns)
                 line.findNextNonspace()
             }
             return .matched
@@ -51,7 +43,7 @@ extension Apple.DocC.Directive.Open {
     }
 
     func closes(_ line: CommonMark.Parser.Line) -> Bool {
-        state == .contents && line.byte(at: line.nextNonspace) == .ascii.rightCurlyBracket
+        state == .contents && line.byte(at: Cardinal(UInt(line.nextNonspace))) == .ascii.rightCurlyBracket
     }
 
     mutating func add(_ line: CommonMark.Parser.Line) {
