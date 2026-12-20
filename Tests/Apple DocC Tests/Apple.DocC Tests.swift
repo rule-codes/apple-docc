@@ -12,7 +12,7 @@ struct `Apple.DocC Tests` {
 
     @Test
     func `a directive line interrupts a paragraph and holds its arguments`() {
-        let document = Apple.DocC.parser.parse("# Title\n@T(0:00, Brandon)\nText\n")
+        let document = CommonMark.Document(Apple.DocC.parser.parse("# Title\n@T(0:00, Brandon)\nText\n"))
         #expect(document.blocks.count == 3)
         let timestamp = directive(document.blocks[1])
         #expect(timestamp?.name == "T")
@@ -26,14 +26,14 @@ struct `Apple.DocC Tests` {
 
     @Test
     func `a directive without braces ends at its line`() {
-        let document = Apple.DocC.parser.parse("Before\n@Comment(x)\nAfter\n")
+        let document = CommonMark.Document(Apple.DocC.parser.parse("Before\n@Comment(x)\nAfter\n"))
         #expect(document.blocks.count == 3)
         #expect(directive(document.blocks[1])?.name == "Comment")
     }
 
     @Test
     func `a directive with braces holds the blocks up to its closing brace`() {
-        let document = Apple.DocC.parser.parse("@Button(/episodes) {\n  See **all**\n}\nAfter\n")
+        let document = CommonMark.Document(Apple.DocC.parser.parse("@Button(/episodes) {\n  See **all**\n}\nAfter\n"))
         #expect(document.blocks.count == 2)
         let button = directive(document.blocks.first)
         #expect(button?.name == "Button")
@@ -47,7 +47,7 @@ struct `Apple.DocC Tests` {
 
     @Test
     func `a closing brace closes the innermost directive`() {
-        let document = Apple.DocC.parser.parse("@Outer {\n@Inner {\nText\n}\nMore\n}\n")
+        let document = CommonMark.Document(Apple.DocC.parser.parse("@Outer {\n@Inner {\nText\n}\nMore\n}\n"))
         let outer = directive(document.blocks.first)
         #expect(outer?.blocks.count == 2)
         #expect(directive(outer?.blocks.first)?.name == "Inner")
@@ -55,13 +55,13 @@ struct `Apple.DocC Tests` {
 
     @Test
     func `arguments may continue over several lines`() {
-        let document = Apple.DocC.parser.parse("@Video(\n  source: \"a.mp4\",\n  poster: \"b.jpg\"\n)\n")
+        let document = CommonMark.Document(Apple.DocC.parser.parse("@Video(\n  source: \"a.mp4\",\n  poster: \"b.jpg\"\n)\n"))
         #expect(directive(document.blocks.first)?.arguments == ["source: \"a.mp4\",", "poster: \"b.jpg\""])
     }
 
     @Test
     func `a directive inside fenced code is code`() {
-        let document = Apple.DocC.parser.parse("```\n@T(0:00)\n}\n```\n")
+        let document = CommonMark.Document(Apple.DocC.parser.parse("```\n@T(0:00)\n}\n```\n"))
         guard case .code(let code) = document.blocks.first else {
             Issue.record("the fence holds code")
             return
@@ -71,7 +71,7 @@ struct `Apple.DocC Tests` {
 
     @Test
     func `an aside takes its kind from the text before the first colon`() {
-        let quote = CommonMark.Parser().parse("> Warning: Careful now\n")
+        let quote = CommonMark.Document(CommonMark.Parser().parse("> Warning: Careful now\n"))
         guard case .quote(let blocks) = quote.blocks.first else {
             Issue.record("a block quote")
             return
@@ -94,7 +94,7 @@ struct `Apple.DocC Tests` {
 
     @Test
     func `a block quote inside a list item is read as an aside`() {
-        let document = CommonMark.Parser().parse("> Tip: Top\n\n- > Note: Nested\n")
+        let document = CommonMark.Document(CommonMark.Parser().parse("> Tip: Top\n\n- > Note: Nested\n"))
         let blocks = Apple.DocC.Aside.read(document.blocks)
         guard case .extension(let top as Apple.DocC.Aside) = blocks.first else {
             Issue.record("the quote is an aside")
