@@ -32,3 +32,4 @@ Licence: AGPL 3.0 only, or the [commercial licence](https://rule.codes/licence),
 - `Apple.DocC.Aside.Kind` (struct)
 - `Apple.DocC.Directive` (struct)
 - `Apple.DocC.Directive.Start` (struct)
+- `Apple.DocC.Directive.Start.State` (struct)

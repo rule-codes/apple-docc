@@ -1,47 +1,41 @@
-import ASCII
+public import ASCII
 public import Apple
 public import CommonMark
 
 extension Apple.DocC.Directive {
-    public struct Start: CommonMark.Parser.Start {
+    public struct Start: CommonMark.Extension.Start {
         public init() {}
     }
 }
 
 extension Apple.DocC.Directive.Start {
-    public func start(
-        _ line: inout CommonMark.Parser.Line,
-        in container: CommonMark.Parser.Container
-    ) -> CommonMark.Parser.Opening? {
-        guard !line.isIndented, Self.admits(container) else { return nil }
-        let bytes = line.bytes
-        var index = line.nextNonspace
-        guard index < bytes.count, bytes[index] == .ascii.commercialAt else { return nil }
-        index += 1
-        let nameStart = index
-        while index < bytes.count, !Self.endsName(bytes[index]) { index += 1 }
-        guard index > nameStart else { return nil }
-        var open = Apple.DocC.Directive.Open(name: String(decoding: bytes[nameStart..<index], as: UTF8.self))
-        open.read(bytes, from: index, opening: true)
-        line.advanceToEnd()
-        return CommonMark.Parser.Opening(block: open)
+    public func open(
+        _ line: Span<Byte>,
+        after paragraph: Span<Byte>,
+        in place: CommonMark.Extension.Place
+    ) -> CommonMark.Extension.Match<State>? {
+        guard place == .document || place == .own, line[0] == .ascii.commercialAt else { return nil }
+        var end = 1
+        while end < line.count, !Self.endsName(line[end]) { end += 1 }
+        guard end > 1 else { return nil }
+        var name: [Byte] = []
+        name.reserveCapacity(end - 1)
+        for index in 1..<end { name.append(line[index]) }
+        var state = State(name: String(decoding: name, as: UTF8.self))
+        let content = state.open(line, from: end)
+        return CommonMark.Extension.Match(state: state, content: content)
     }
 
-    static func admits(_ container: CommonMark.Parser.Container) -> Bool {
-        switch container.kind {
-        case .document:
-            return true
+    public func read(_ line: Span<Byte>, into state: inout State) -> CommonMark.Extension.Content {
+        state.read(line, from: 0)
+    }
 
-        case .extension:
-            return (container.block as? Apple.DocC.Directive.Open)?.state == .contents
-
-        case .paragraph:
-            if container.parent == .document { return true }
-            return (container.parentBlock as? Apple.DocC.Directive.Open)?.state == .contents
-
-        default:
-            return false
-        }
+    public func finish(
+        _ state: State,
+        blocks: [CommonMark.Block],
+        inlines: (String) -> [CommonMark.Inline]
+    ) -> CommonMark.Block {
+        .extension(Apple.DocC.Directive(name: state.name, arguments: state.arguments, blocks: blocks))
     }
 
     static func endsName(_ byte: Byte) -> Bool {

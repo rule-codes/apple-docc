@@ -6,7 +6,7 @@ extension Apple {
 }
 
 extension Apple.DocC {
-    public static let starts: [any CommonMark.Parser.Start] = [Directive.Start()]
+    public static let starts: [any CommonMark.Extension.Start] = [Directive.Start()]
 
     public static var parser: CommonMark.Parser {
         var parser = CommonMark.Parser()

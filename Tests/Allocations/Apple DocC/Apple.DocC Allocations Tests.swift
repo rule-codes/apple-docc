@@ -1,4 +1,5 @@
 #if (os(macOS) || os(Linux)) && !DEBUG
+    import ASCII
     import Apple
     import Apple_DocC
     import Benchmark
@@ -39,12 +40,32 @@
             }
         }
 
-        // CEILING: The parser builds its lines, containers and the directive's open state.
+        // CEILING: The parser builds its nodes, the directive's open state and the directive.
         @Test
-        func `Apple.DocC.Directive.Start.start(_:in:) opens a directive`() {
+        func `Apple.DocC.Directive.Start.open(_:after:in:) opens a directive`() {
             let parser = Apple.DocC.parser
-            Self.record("Apple.DocC.Directive.Start.start(_:in:)", expected: 9) {
+            Self.record("Apple.DocC.Directive.Start.open(_:after:in:)", expected: 7) {
                 Benchmark.consume(parser.parse("@T(0:00)\n"))
+            }
+        }
+
+        static let line = [Byte](utf8: ")")
+        static let state = Apple.DocC.Directive.Start()
+            .open([Byte](utf8: "@T(").span, after: [Byte]().span, in: .document)!.state
+
+        @Test
+        func `Apple.DocC.Directive.Start.read(_:into:) makes no allocation at the end of the arguments`() {
+            Self.record("Apple.DocC.Directive.Start.read(_:into:)", expected: 0) {
+                var state = Self.state
+                Benchmark.consume(Apple.DocC.Directive.Start().read(Self.line.span, into: &state))
+            }
+        }
+
+        // CEILING: The block and the directive in it, which is larger than an existential, each have their own storage.
+        @Test
+        func `Apple.DocC.Directive.Start.finish(_:blocks:inlines:) gives the directive`() {
+            Self.record("Apple.DocC.Directive.Start.finish(_:blocks:inlines:)", expected: 2) {
+                Benchmark.consume(Apple.DocC.Directive.Start().finish(Self.state, blocks: [], inlines: { _ in [] }))
             }
         }
     }
