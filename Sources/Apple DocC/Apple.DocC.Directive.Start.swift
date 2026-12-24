@@ -1,4 +1,4 @@
-public import ASCII
+import ASCII
 public import Apple
 public import CommonMark
 
@@ -10,10 +10,11 @@ extension Apple.DocC.Directive {
 
 extension Apple.DocC.Directive.Start {
     public func open(
-        _ line: Span<Byte>,
-        after paragraph: Span<Byte>,
+        _ line: CommonMark.Extension.Line,
+        after paragraph: CommonMark.Extension.Line,
         in place: CommonMark.Extension.Place
     ) -> CommonMark.Extension.Match<State>? {
+        let line = line.bytes
         guard place == .document || place == .own, line[0] == .ascii.commercialAt else { return nil }
         var end = 1
         while end < line.count, !Self.endsName(line[end]) { end += 1 }
@@ -26,16 +27,17 @@ extension Apple.DocC.Directive.Start {
         return CommonMark.Extension.Match(state: state, content: content)
     }
 
-    public func read(_ line: Span<Byte>, into state: inout State) -> CommonMark.Extension.Content {
-        state.read(line, from: 0)
+    public func read(_ line: CommonMark.Extension.Line, into state: inout State) -> CommonMark.Extension.Content {
+        state.read(line.bytes, from: 0)
     }
 
     public func finish(
         _ state: State,
-        blocks: [CommonMark.Block],
-        inlines: (String) -> [CommonMark.Inline]
-    ) -> CommonMark.Block {
-        .extension(Apple.DocC.Directive(name: state.name, arguments: state.arguments, blocks: blocks))
+        blocks: CommonMark.Located<[CommonMark.Block]>,
+        inlines: (CommonMark.Extension.Passage) -> CommonMark.Located<[CommonMark.Inline]>
+    ) -> CommonMark.Located<CommonMark.Block> {
+        let directive = Apple.DocC.Directive(name: state.name, arguments: state.arguments, blocks: blocks.value)
+        return CommonMark.Located(.extension(directive), extents: blocks.extents)
     }
 
     static func endsName(_ byte: Byte) -> Bool {

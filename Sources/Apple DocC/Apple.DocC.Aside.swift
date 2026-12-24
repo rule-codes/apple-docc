@@ -32,23 +32,56 @@ extension Apple.DocC.Aside {
 
 extension Apple.DocC.Aside {
     public static func read(_ blocks: [CommonMark.Block]) -> [CommonMark.Block] {
-        var result: [CommonMark.Block] = []
-        result.reserveCapacity(blocks.count)
-        for block in blocks {
-            switch block {
+        read(CommonMark.Located(blocks), in: "").value
+    }
+
+    public static func read(
+        _ blocks: CommonMark.Located<[CommonMark.Block]>,
+        in markdown: String,
+        parser: CommonMark.Parser = Apple.DocC.parser
+    ) -> CommonMark.Located<[CommonMark.Block]> {
+        var result = CommonMark.Located<[CommonMark.Block]>([], extents: blocks.extents)
+        result.value.reserveCapacity(blocks.value.count)
+        for index in blocks.value.indices {
+            let isLocated = index < blocks.extents.count
+            switch blocks.value[index] {
             case .quote(let quote):
-                result.append(.extension(Apple.DocC.Aside(quote: quote)))
+                let aside = Apple.DocC.Aside(quote: quote)
+                result.value.append(.extension(aside))
+                if isLocated {
+                    let extents = blocks.extents[index].children
+                    result.extents[index].children = aside.extents(of: quote, extents, in: markdown, parser)
+                }
 
             case .list(var list):
-                for index in list.items.indices {
-                    list.items[index].blocks = read(list.items[index].blocks)
+                for item in list.items.indices {
+                    let extents = isLocated ? blocks.extents[index].children[item].children : []
+                    let inner = read(CommonMark.Located(list.items[item].blocks, extents: extents), in: markdown, parser: parser)
+                    list.items[item].blocks = inner.value
+                    if isLocated { result.extents[index].children[item].children = inner.extents }
                 }
-                result.append(.list(list))
+                result.value.append(.list(list))
 
-            default:
-                result.append(block)
+            case let block:
+                result.value.append(block)
             }
         }
         return result
+    }
+
+    func extents(
+        of quote: [CommonMark.Block],
+        _ extents: [CommonMark.Extent],
+        in markdown: String,
+        _ parser: CommonMark.Parser
+    ) -> [CommonMark.Extent] {
+        guard case .paragraph(let before) = quote.first, case .text(let text) = before.first,
+            case .paragraph(let after) = blocks.first, case .text(let rest) = after.first,
+            text.utf8.count > rest.utf8.count, let extent = extents.first?.children.first
+        else { return extents }
+        let part = (text.utf8.count - rest.utf8.count)..<text.utf8.count
+        var extents = extents
+        extents[0].children[0] = parser.extent(of: part, of: extent, in: markdown)
+        return extents
     }
 }

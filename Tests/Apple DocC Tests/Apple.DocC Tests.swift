@@ -109,4 +109,28 @@ struct `Apple.DocC Tests` {
         }
         #expect(nested.kind == .note)
     }
+
+    @Test
+    func `a directive has a range and gives those of its blocks`() throws {
+        let source = "a\n@Outer(x) {\n  *b*\n  @Inner\n}\nc\n"
+        let document = Apple.DocC.parser.located(source)
+        #expect(document.extents.map { $0.text(in: source) } == ["a", "a", "@Outer(x) {\n  *b*\n  @Inner\n}", "c", "c"])
+        #expect(document.extents[2].children.map { $0.text(in: source) } == ["*b*", "@Inner"])
+        #expect(document.extents[2].children[0].children.map { $0.text(in: source) } == ["*b*"])
+    }
+
+    @Test
+    func `an aside gives the ranges of the blocks after its kind`() throws {
+        let source = "> Tip: &amp; *b*\n\n- > Plain\n\n- > Note:\n"
+        let blocks = Apple.DocC.parser.located(source).located
+        let asides = Apple.DocC.Aside.read(blocks, in: source)
+        #expect(asides.value == Apple.DocC.Aside.read(blocks.value))
+        let tip = try #require(asides.extents.first)
+        #expect(tip.text(in: source) == "> Tip: &amp; *b*")
+        #expect(tip.children.map { $0.text(in: source) } == ["Tip: &amp; *b*"])
+        #expect(tip.children[0].children.map { $0.text(in: source) } == ["&amp; ", "*b*"])
+        let items = try #require(asides.extents.last).children
+        #expect(items[0].children[0].children[0].children.map { $0.text(in: source) } == ["Plain"])
+        #expect(items[1].children[0].children[0].children.map { $0.text(in: source) } == [""])
+    }
 }

@@ -51,13 +51,13 @@
 
         static let line = [Byte](utf8: ")")
         static let state = Apple.DocC.Directive.Start()
-            .open([Byte](utf8: "@T(").span, after: [Byte]().span, in: .document)!.state
+            .open(CommonMark.Extension.Line([Byte](utf8: "@T(").span), after: CommonMark.Extension.Line([Byte]().span), in: .document)!.state
 
         @Test
         func `Apple.DocC.Directive.Start.read(_:into:) makes no allocation at the end of the arguments`() {
             Self.record("Apple.DocC.Directive.Start.read(_:into:)", expected: 0) {
                 var state = Self.state
-                Benchmark.consume(Apple.DocC.Directive.Start().read(Self.line.span, into: &state))
+                Benchmark.consume(Apple.DocC.Directive.Start().read(CommonMark.Extension.Line(Self.line.span), into: &state))
             }
         }
 
@@ -65,7 +65,16 @@
         @Test
         func `Apple.DocC.Directive.Start.finish(_:blocks:inlines:) gives the directive`() {
             Self.record("Apple.DocC.Directive.Start.finish(_:blocks:inlines:)", expected: 2) {
-                Benchmark.consume(Apple.DocC.Directive.Start().finish(Self.state, blocks: [], inlines: { _ in [] }))
+                Benchmark.consume(Apple.DocC.Directive.Start().finish(Self.state, blocks: CommonMark.Located([]), inlines: { _ in CommonMark.Located([]) }))
+            }
+        }
+
+        // CEILING: Reading builds the result array.
+        @Test
+        func `Apple.DocC.Aside.read(_:in:parser:) builds the result`() {
+            let blocks = CommonMark.Located<[CommonMark.Block]>([.thematicBreak])
+            Self.record("Apple.DocC.Aside.read(_:in:parser:)", expected: 1) {
+                Benchmark.consume(Apple.DocC.Aside.read(blocks, in: "***"))
             }
         }
     }
