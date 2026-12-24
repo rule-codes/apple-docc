@@ -27,6 +27,7 @@ let package = Package(
                 .product(name: "Apple", package: "apple"),
                 .product(name: "ASCII", package: "ascii"),
                 .product(name: "CommonMark", package: "commonmark"),
+                .product(name: "Text", package: "text"),
             ]
         ),
         .testTarget(

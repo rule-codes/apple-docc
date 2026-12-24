@@ -16,7 +16,7 @@ struct `Apple.DocC Tests` {
         #expect(document.blocks.count == 3)
         let timestamp = directive(document.blocks[1])
         #expect(timestamp?.name == "T")
-        #expect(timestamp?.arguments == ["0:00, Brandon"])
+        #expect(timestamp?.arguments.map(\.value) == ["0:00", "Brandon"])
         #expect(timestamp?.blocks.isEmpty == true)
         guard case .paragraph = document.blocks[2] else {
             Issue.record("the line after the directive is a paragraph")
@@ -37,7 +37,7 @@ struct `Apple.DocC Tests` {
         #expect(document.blocks.count == 2)
         let button = directive(document.blocks.first)
         #expect(button?.name == "Button")
-        #expect(button?.arguments == ["/episodes"])
+        #expect(button?.arguments.map(\.value) == ["/episodes"])
         guard case .paragraph(let content) = button?.blocks.first else {
             Issue.record("the directive holds a paragraph")
             return
@@ -56,7 +56,7 @@ struct `Apple.DocC Tests` {
     @Test
     func `arguments may continue over several lines`() {
         let document = CommonMark.Document(Apple.DocC.parser.parse("@Video(\n  source: \"a.mp4\",\n  poster: \"b.jpg\"\n)\n"))
-        #expect(directive(document.blocks.first)?.arguments == ["source: \"a.mp4\",", "poster: \"b.jpg\""])
+        #expect(directive(document.blocks.first)?.arguments == [.init(name: "source", value: "a.mp4"), .init(name: "poster", value: "b.jpg")])
     }
 
     @Test

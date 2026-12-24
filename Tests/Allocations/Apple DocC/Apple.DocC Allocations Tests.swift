@@ -9,8 +9,8 @@
     extension Allocations {
         // CEILING: The directive keeps its name, its arguments and its blocks, each in its own storage.
         @Test
-        func `Apple.DocC.Directive.init(name:arguments:blocks:) keeps its parts`() {
-            Self.record("Apple.DocC.Directive.init(name:arguments:blocks:)", expected: 0) {
+        func `Apple.DocC.Directive.init(name:arguments:errors:blocks:) keeps its parts`() {
+            Self.record("Apple.DocC.Directive.init(name:arguments:errors:blocks:)", expected: 0) {
                 Benchmark.consume(Apple.DocC.Directive(name: "T", arguments: [], blocks: []))
             }
         }
