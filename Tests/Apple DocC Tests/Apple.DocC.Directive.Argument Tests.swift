@@ -88,6 +88,18 @@ struct `Apple.DocC.Directive.Argument Tests` {
     }
 
     @Test
+    func `values that are equal hash alike, whatever their ranges`() throws {
+        let source = "@Image(source: a.png, alt: \"b\")\n"
+        let arguments = try located(source).arguments
+        #expect(Set(arguments) == Set(try directive(source).arguments))
+
+        let wrong = "@Image(source: a.png alt: , source: b.png)\n"
+        let errors = try located(wrong).errors
+        #expect(Set(errors) == [.missingComma(nil), .missingValue(nil), .repeatedName("source", nil)])
+        #expect(Set(try directive("@Image(alt: \"b)\n").errors) == [.unterminatedQuote(nil)])
+    }
+
+    @Test
     func `a wrong list gives errors with their ranges and keeps the block`() throws {
         let source = "@Image(source: \"a.png\" alt: , source: b.png) {\n  Text\n}\n"
         let image = try located(source)
