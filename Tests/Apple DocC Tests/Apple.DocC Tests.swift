@@ -209,7 +209,7 @@ struct `Apple.DocC Tests` {
         #expect(directive(CommonMark.Document(Apple.DocC.parser.parse("@Row x {\nText\n")).blocks.first)?.blocks.isEmpty == true)
     }
 
-    @Test(arguments: ["> a \\* &amp; b\n", "> &amp;\n", "> a  \n", "> a\n> b\n", "> \\\n"])
+    @Test(arguments: ["> a \\* &amp; b\n", "> &amp;\n", "> a  \n", "> a\n> b\n", "> \\\n", "> \u{E9}\n"])
     func `an aside without a colon keeps the ranges of its quote`(_ source: String) {
         let blocks = Apple.DocC.parser.located(source).located
         #expect(Apple.DocC.Aside.read(blocks, in: source).extents == blocks.extents)
