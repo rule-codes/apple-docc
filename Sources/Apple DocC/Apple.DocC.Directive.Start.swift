@@ -1,6 +1,7 @@
 import ASCII
 public import Apple
 public import CommonMark
+import Standard_Library_Extensions_Span
 
 extension Apple.DocC.Directive {
     public struct Start: CommonMark.Extension.Start {
@@ -15,14 +16,11 @@ extension Apple.DocC.Directive.Start {
         in place: CommonMark.Extension.Place
     ) -> CommonMark.Extension.Match<State>? {
         let bytes = line.bytes
-        guard place == .document || place == .own, bytes[0] == .ascii.commercialAt else { return nil }
+        guard place == .document || place == .own, bytes.element(at: 0) == .ascii.commercialAt else { return nil }
         var end = 1
-        while end < bytes.count, !Self.endsName(bytes[end]) { end += 1 }
+        while let byte = bytes.element(at: end), !Self.endsName(byte) { end &+= 1 }
         guard end > 1 else { return nil }
-        var name: [Byte] = []
-        name.reserveCapacity(end - 1)
-        for index in 1..<end { name.append(bytes[index]) }
-        var state = State(name: String(decoding: name, as: UTF8.self))
+        var state = State(name: Arguments.string(bytes, 1..<end))
         let content = state.open(line, from: end)
         return CommonMark.Extension.Match(state: state, content: content)
     }

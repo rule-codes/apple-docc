@@ -1,3 +1,4 @@
+import ASCII
 import Apple
 import Apple_DocC
 import CommonMark
@@ -114,5 +115,84 @@ struct `Apple.DocC.Directive.Argument Tests` {
         #expect(try directive("@Image(source:\n alt: \"b\")\n").errors == [.missingValue(nil)])
         #expect(try directive("@Image(source:\n").errors == [.missingValue(nil)])
         #expect(try directive("@Image(alt: \"b)\n)\n").errors == [.unterminatedQuote(nil)])
+    }
+
+    @Test
+    func `a value on a line that stands before its name has no range`() throws {
+        let start = Apple.DocC.Directive.Start()
+        let first = [Byte](utf8: "@Image(source:")
+        let second = [Byte](utf8: "a.png)")
+        let line = CommonMark.Extension.Line(first.span, at: 100)
+        guard var state = start.open(line, after: line, in: .document)?.state else { throw Missing() }
+        let content = start.read(CommonMark.Extension.Line(second.span, at: 0), into: &state)
+        #expect(content == .none)
+        let block = start.finish(state, blocks: CommonMark.Located([]), inlines: { _ in CommonMark.Located([]) })
+        guard case .extension(let image as Apple.DocC.Directive) = block.value else { throw Missing() }
+        #expect(image.arguments == [.init(name: "source", value: "a.png")])
+        #expect(image.arguments.map(\.extent) == [nil])
+    }
+
+    @Test
+    func `a name holds letters, underlines and, after its first character, digits`() throws {
+        #expect(try directive("@A(_x1: b)\n").arguments == [.init(name: "_x1", value: "b")])
+        #expect(try directive("@A(1x: b)\n").arguments == [.init(value: "1x: b")])
+        #expect(try directive("@A(\u{E9}: b)\n").arguments == [.init(value: "\u{E9}: b")])
+        #expect(try directive("@A(x : b)\n").arguments == [.init(name: "x", value: "b")])
+        #expect(try directive("@A(x:/b)\n").arguments == [.init(name: "x", value: "/b")])
+        #expect(try directive("@A(x:/)\n").arguments == [.init(name: "x", value: "/")])
+        #expect(try directive("@A(x://b)\n").arguments == [.init(value: "x://b")])
+    }
+
+    @Test
+    func `an unquoted value ends before the next argument only`() throws {
+        let quoted = try directive("@A(b \"c\")\n")
+        #expect(quoted.arguments == [.init(value: "b"), .init(value: "c")])
+        #expect(quoted.errors == [.missingComma(nil)])
+        let named = try directive("@A(x: a y:\"b\")\n")
+        #expect(named.arguments == [.init(name: "x", value: "a"), .init(name: "y", value: "b")])
+        #expect(named.errors == [.missingComma(nil)])
+        #expect(try directive("@A(x: a y:b)\n").arguments == [.init(name: "x", value: "a y:b")])
+        #expect(try directive("@A(x: y:b)\n").arguments == [.init(name: "x", value: "y:b")])
+        #expect(try directive("@A(x: a y:\n b)\n").arguments == [.init(name: "x", value: "a"), .init(name: "y", value: "b")])
+    }
+
+    @Test
+    func `a name without a value is an error at its name`() throws {
+        for source in ["@A(x:)\n", "@A(x:, y: b)\n", "@A(x: y: b)\n", "@A(x:\n"] {
+            let node = try located(source)
+            #expect(node.errors == [.missingValue(nil)])
+            #expect(node.errors.compactMap(\.range).map { text($0, in: source) } == ["x"])
+        }
+        let trailing = "@A(b, )\n"
+        #expect(try located(trailing).errors.compactMap(\.range).map { text($0, in: trailing) } == [")"])
+        let leading = "@A(, b)\n"
+        #expect(try located(leading).errors.compactMap(\.range).map { text($0, in: leading) } == [","])
+        #expect(try directive("@A()\n").errors.isEmpty)
+        #expect(try directive("@A(\n").errors.isEmpty)
+    }
+
+    @Test
+    func `a backslash escapes punctuation and stays before anything else`() throws {
+        #expect(try directive("@A(a\\,b\\c\\)\n").arguments == [.init(value: "a,b\\c)")])
+        #expect(try directive("@A(\"a\\\"\n").arguments == [.init(value: "a\"")])
+        #expect(try directive("@A(a\\\n").arguments == [.init(value: "a\\")])
+    }
+
+    @Test
+    func `an unterminated quote is an error over the rest of its line`() throws {
+        let source = "@A(x: \"b c \n)\n"
+        let node = try located(source)
+        #expect(node.arguments == [.init(name: "x", value: "b c ")])
+        #expect(node.errors.compactMap(\.range).map { text($0, in: source) } == ["\"b c "])
+    }
+
+    @Test
+    func `errors of different kinds or names differ`() {
+        let errors: [Apple.DocC.Directive.Argument.Error] = [
+            .missingComma(nil), .missingValue(nil), .unterminatedQuote(nil), .repeatedName("a", nil), .repeatedName("b", nil),
+        ]
+        #expect(Set(errors).count == 5)
+        #expect(Set(errors.map(\.hashValue)).count == 5)
+        #expect(Set([Apple.DocC.Directive.Argument(value: "a"), .init(name: "a", value: "a"), .init(value: "b")]).count == 3)
     }
 }

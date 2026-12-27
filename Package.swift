@@ -18,6 +18,7 @@ let package = Package(
         .package(url: "https://github.com/rule-codes/apple-publications", branch: "main"),
         .package(url: "https://github.com/rule-codes/ascii", branch: "main"),
         .package(url: "https://github.com/rule-codes/commonmark", branch: "main"),
+        .package(url: "https://github.com/rule-codes/standard-library-extensions", branch: "main"),
         .package(url: "https://github.com/rule-codes/text", branch: "main"),
     ],
     targets: [
@@ -27,6 +28,8 @@ let package = Package(
                 .product(name: "Apple", package: "apple-publications"),
                 .product(name: "ASCII", package: "ascii"),
                 .product(name: "CommonMark", package: "commonmark"),
+                .product(name: "Standard Library Extensions", package: "standard-library-extensions"),
+                .product(name: "Standard Library Extensions Span", package: "standard-library-extensions"),
                 .product(name: "Text", package: "text"),
             ]
         ),
@@ -35,6 +38,7 @@ let package = Package(
             dependencies: [
                 .target(name: "Apple DocC"),
                 .product(name: "Apple", package: "apple-publications"),
+                .product(name: "ASCII", package: "ascii"),
                 .product(name: "CommonMark", package: "commonmark"),
                 .product(name: "Text", package: "text"),
             ]

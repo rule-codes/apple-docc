@@ -1,3 +1,4 @@
+import ASCII
 import Apple
 import Apple_DocC
 import CommonMark
@@ -132,5 +133,79 @@ struct `Apple.DocC Tests` {
         let items = try #require(asides.extents.last).children
         #expect(items[0].children[0].children[0].children.map { $0.text(in: source) } == ["Plain"])
         #expect(items[1].children[0].children[0].children.map { $0.text(in: source) } == [""])
+    }
+
+    @Test
+    func `an empty line opens no directive`() {
+        let empty: [Byte] = []
+        let line = CommonMark.Extension.Line(empty.span)
+        let match = Apple.DocC.Directive.Start().open(line, after: line, in: .document)
+        #expect(match == nil)
+    }
+
+    @Test
+    func `an item without a range is still read as an aside`() throws {
+        let source = "- > Tip: a\n- > Note: b\n"
+        var blocks = Apple.DocC.parser.located(source).located
+        let first = try #require(blocks.extents.first?.children.first)
+        blocks.extents[0].children = [first]
+        let asides = Apple.DocC.Aside.read(blocks, in: source)
+        #expect(asides.value == Apple.DocC.Aside.read(blocks.value))
+        let items = try #require(asides.extents.first).children
+        #expect(items.count == 1)
+        #expect(items[0].children[0].children[0].children.map { $0.text(in: source) } == ["a"])
+    }
+
+    @Test
+    func `a range outside the text stays as it is given`() {
+        let blocks = Apple.DocC.parser.located("> Tip: a\n").located
+        #expect(Apple.DocC.Aside.read(blocks, in: "> Tip:").extents == blocks.extents)
+    }
+
+    @Test(arguments: [
+        ("SeeAlso", "See Also"), ("NonMutatingVariant", "Non-Mutating Variant"), ("MutatingVariant", "Mutating Variant"),
+        ("ToDo", "To Do"), ("Warning", "Warning"),
+    ])
+    func `a kind of several words is shown with spaces`(_ name: String, _ shown: String) {
+        #expect(Apple.DocC.Aside.Kind(name: name).displayName == shown)
+    }
+
+    @Test
+    func `a block that is no quote stays as it is`() {
+        let blocks = Apple.DocC.parser.located("# Title\n\nText: more\n").located
+        #expect(Apple.DocC.Aside.read(blocks, in: "# Title\n\nText: more\n") == blocks)
+    }
+
+    @Test
+    func `an aside drops the spaces and tabs after its colon and no others`() {
+        let aside = Apple.DocC.Aside(quote: [.paragraph([.text("Tip: \t a b ")]), .thematicBreak])
+        #expect(aside == Apple.DocC.Aside(kind: .init(name: "Tip"), blocks: [.paragraph([.text("a b ")]), .thematicBreak]))
+    }
+
+    @Test
+    func `a line with an at sign and no name is text`() {
+        for source in ["@\n", "@ T\n", "@(x)\n", "@{\n", "a@b\n"] {
+            #expect(directive(CommonMark.Document(Apple.DocC.parser.parse(source)).blocks.first) == nil)
+        }
+    }
+
+    @Test
+    func `a directive opens in the document and in a directive, not in a quote or a list`() {
+        let blocks = CommonMark.Document(Apple.DocC.parser.parse("> @T(a)\n\n- @T(b)\n")).blocks
+        #expect(blocks.first == .quote([.paragraph([.text("@T(a)")])]))
+        #expect(blocks.last == .list(.init(kind: .bullet, isTight: true, items: [.init(blocks: [.paragraph([.text("@T(b)")])])])))
+    }
+
+    @Test(arguments: ["(", ")", ",", ":", "{", " ", "\t"])
+    func `the name of a directive ends at a delimiter`(_ end: String) {
+        #expect(directive(CommonMark.Document(Apple.DocC.parser.parse("@Row\(end)x\n")).blocks.first)?.name == "Row")
+    }
+
+    @Test
+    func `spaces may stand before the parenthesis and the brace`() {
+        let row = directive(CommonMark.Document(Apple.DocC.parser.parse("@Row \t(a) \t{\nText\n}\n")).blocks.first)
+        #expect(row?.arguments == [.init(value: "a")])
+        #expect(row?.blocks == [.paragraph([.text("Text")])])
+        #expect(directive(CommonMark.Document(Apple.DocC.parser.parse("@Row x {\nText\n")).blocks.first)?.blocks.isEmpty == true)
     }
 }

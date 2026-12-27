@@ -1,6 +1,8 @@
 import ASCII
 import Apple
 import CommonMark
+import Standard_Library_Extensions
+import Standard_Library_Extensions_Span
 import Text
 
 extension Apple.DocC.Directive.Start {
@@ -28,25 +30,25 @@ extension Apple.DocC.Directive.Start.Arguments {
 extension Apple.DocC.Directive.Start.Arguments {
     mutating func read(_ line: borrowing CommonMark.Extension.Line, from start: Int) -> Int? {
         var index = Self.skipSpaces(line.bytes, from: start)
-        while index < line.bytes.count {
-            switch line.bytes[index] {
+        while let byte = line.bytes.element(at: index) {
+            switch byte {
             case .ascii.rightParenthesis:
                 switch expected {
                 case .value(let name): errors.append(.missingValue(name.range))
-                case .argument: errors.append(.missingValue(line.range(of: index..<index + 1)))
+                case .argument: errors.append(.missingValue(Self.range(line, at: index)))
                 case .first, .comma: break
                 }
                 expected = .comma
-                return index + 1
+                return index &+ 1
 
             case .ascii.comma:
                 switch expected {
                 case .value(let name): errors.append(.missingValue(name.range))
-                case .first, .argument: errors.append(.missingValue(line.range(of: index..<index + 1)))
+                case .first, .argument: errors.append(.missingValue(Self.range(line, at: index)))
                 case .comma: break
                 }
                 expected = .argument
-                index += 1
+                index &+= 1
 
             default:
                 index = token(line, from: index)
@@ -65,7 +67,7 @@ extension Apple.DocC.Directive.Start.Arguments {
 
     private mutating func token(_ line: borrowing CommonMark.Extension.Line, from start: Int) -> Int {
         if case .comma = expected {
-            errors.append(.missingComma(line.range(of: start..<start + 1)))
+            errors.append(.missingComma(Self.range(line, at: start)))
             expected = .argument
         }
         let name = Self.name(line.bytes, from: start)
@@ -84,17 +86,16 @@ extension Apple.DocC.Directive.Start.Arguments {
     }
 
     private mutating func value(_ line: borrowing CommonMark.Extension.Line, from start: Int, name: Name?) -> Int {
-        let isQuoted = line.bytes[start] == .ascii.quotationMark
-        var index = isQuoted ? start + 1 : start
+        let isQuoted = line.bytes.element(at: start) == .ascii.quotationMark
+        var index = isQuoted ? start &+ 1 : start
         var end = index
         var value: [Byte] = []
-        value.reserveCapacity(line.bytes.count - index)
+        value.reserveCapacity(line.bytes.count)
         var length = 0
         var isClosed = false
-        while index < line.bytes.count {
-            var byte = line.bytes[index]
+        while var byte = line.bytes.element(at: index) {
             if isQuoted, byte == .ascii.quotationMark {
-                index += 1
+                index &+= 1
                 end = index
                 length = value.count
                 isClosed = true
@@ -103,58 +104,59 @@ extension Apple.DocC.Directive.Start.Arguments {
             if !isQuoted, byte == .ascii.comma || byte == .ascii.rightParenthesis { break }
             if !isQuoted, Self.isSpace(byte) {
                 let next = Self.skipSpaces(line.bytes, from: index)
-                if next < line.bytes.count, Self.startsArgument(line.bytes, at: next) { break }
+                if Self.startsArgument(line.bytes, at: next) { break }
             }
-            if byte == .ascii.backslash, index + 1 < line.bytes.count, Self.isPunctuation(line.bytes[index + 1]) {
-                index += 1
-                byte = line.bytes[index]
+            if byte == .ascii.backslash, let next = line.bytes.element(at: index &+ 1), Self.isPunctuation(next) {
+                index &+= 1
+                byte = next
             }
             value.append(byte)
-            index += 1
+            index &+= 1
             if isQuoted || !Self.isSpace(byte) {
                 end = index
                 length = value.count
             }
         }
-        value.removeLast(value.count - length)
         if isQuoted, !isClosed {
-            errors.append(.unterminatedQuote(line.range(of: start..<end)))
+            errors.append(.unterminatedQuote(line.range(of: Range(from: start, upTo: end))))
         }
-        let extent = line.range(of: start..<end).map { Self.extent(name: name?.range, value: $0) }
-        list.append(Apple.DocC.Directive.Argument(name: name?.text, value: String(decoding: value, as: UTF8.self), extent: extent))
+        let extent = line.range(of: Range(from: start, upTo: end)).flatMap { Self.extent(name: name?.range, value: $0) }
+        list.append(Apple.DocC.Directive.Argument(name: name?.text, value: String(decoding: value.prefix(max(0, length)), as: UTF8.self), extent: extent))
         expected = .comma
         return index
     }
 }
 
 extension Apple.DocC.Directive.Start.Arguments {
-    private static func extent(name: Text.Range?, value: Text.Range) -> Apple.DocC.Directive.Argument.Extent {
-        guard let name else { return .init(range: value, value: value) }
+    private static func extent(name: Text.Range?, value: Text.Range) -> Apple.DocC.Directive.Argument.Extent? {
+        guard let name else { return Apple.DocC.Directive.Argument.Extent(range: value, value: value) }
         do throws(Text.Range.Error) {
-            return .init(range: try Text.Range(start: name.start, end: value.end), name: name, value: value)
+            let range = try Text.Range(start: name.start, end: value.end)
+            return Apple.DocC.Directive.Argument.Extent(range: range, name: name, value: value)
         } catch {
-            preconditionFailure("A value ends before its name starts: \(error)")
+            return nil
         }
     }
 
     private static func name(_ bytes: Span<Byte>, from start: Int) -> (range: Range<Int>, after: Int)? {
         var index = start
-        while index < bytes.count, isName(bytes[index], isFirst: index == start) { index += 1 }
-        guard index > start else { return nil }
+        while let byte = bytes.element(at: index), isName(byte, isFirst: index == start) { index &+= 1 }
         let end = index
+        guard end > start else { return nil }
         index = skipSpaces(bytes, from: index)
-        guard index < bytes.count, bytes[index] == .ascii.colon else { return nil }
-        index += 1
-        if index + 1 < bytes.count, bytes[index] == .ascii.solidus, bytes[index + 1] == .ascii.solidus { return nil }
+        guard bytes.element(at: index) == .ascii.colon else { return nil }
+        index &+= 1
+        if bytes.element(at: index) == .ascii.solidus, bytes.element(at: index &+ 1) == .ascii.solidus { return nil }
         return (start..<end, index)
     }
 
     private static func isSeparated(_ bytes: Span<Byte>, at index: Int) -> Bool {
-        index == bytes.count || isSpace(bytes[index]) || bytes[index] == .ascii.quotationMark
+        guard let byte = bytes.element(at: index) else { return true }
+        return isSpace(byte) || byte == .ascii.quotationMark
     }
 
     private static func startsArgument(_ bytes: Span<Byte>, at index: Int) -> Bool {
-        if bytes[index] == .ascii.quotationMark { return true }
+        if bytes.element(at: index) == .ascii.quotationMark { return true }
         guard let name = name(bytes, from: index) else { return false }
         return isSeparated(bytes, at: name.after)
     }
@@ -183,14 +185,20 @@ extension Apple.DocC.Directive.Start.Arguments {
 
     static func skipSpaces(_ bytes: Span<Byte>, from start: Int) -> Int {
         var index = start
-        while index < bytes.count, isSpace(bytes[index]) { index += 1 }
+        while let byte = bytes.element(at: index), isSpace(byte) { index &+= 1 }
         return index
     }
 
-    private static func string(_ bytes: Span<Byte>, _ range: Range<Int>) -> String {
+    private static func range(_ line: borrowing CommonMark.Extension.Line, at index: Int) -> Text.Range? {
+        line.range(of: Range(from: index, upTo: index &+ 1))
+    }
+
+    static func string(_ bytes: Span<Byte>, _ range: Range<Int>) -> String {
         var copy: [Byte] = []
         copy.reserveCapacity(range.count)
-        for index in range { copy.append(bytes[index]) }
+        for index in range {
+            if let byte = bytes.element(at: index) { copy.append(byte) }
+        }
         return String(decoding: copy, as: UTF8.self)
     }
 }
