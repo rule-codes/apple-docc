@@ -79,7 +79,7 @@ extension Apple.DocC.Aside {
         var result = extents
         guard case .paragraph(let before) = quote.first, case .text(let text) = before.first,
             case .paragraph(let after) = blocks.first, case .text(let rest) = after.first,
-            text.utf8.count > rest.utf8.count, var paragraph = result.first, let extent = paragraph.children.first,
+            var paragraph = result.first, let extent = paragraph.children.first,
             let place = parser.extent(
                 of: Range(from: text.utf8.count - rest.utf8.count, upTo: text.utf8.count),
                 of: extent,

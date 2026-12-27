@@ -141,6 +141,8 @@ struct `Apple.DocC.Directive.Argument Tests` {
         #expect(try directive("@A(x:/b)\n").arguments == [.init(name: "x", value: "/b")])
         #expect(try directive("@A(x:/)\n").arguments == [.init(name: "x", value: "/")])
         #expect(try directive("@A(x://b)\n").arguments == [.init(value: "x://b")])
+        #expect(try directive("@A(x:b/c)\n").arguments == [.init(name: "x", value: "b/c")])
+        #expect(try directive("@A(: b)\n").arguments == [.init(value: ": b")])
     }
 
     @Test
