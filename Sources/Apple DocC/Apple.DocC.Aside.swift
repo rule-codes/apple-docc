@@ -53,9 +53,9 @@ extension Apple.DocC.Aside {
                 }
 
             case .list(var list):
-                var extents = blocks.extents.element(at: index)?.children ?? []
+                var extents = index < result.extents.count ? result.extents[index].children : []
                 for item in list.items.indices {
-                    let children = extents.element(at: item)?.children ?? []
+                    let children = item < extents.count ? extents[item].children : []
                     let inner = read(CommonMark.Located(list.items[item].blocks, extents: children), in: markdown, parser: parser)
                     list.items[item].blocks = inner.value
                     if item < extents.count { extents[item].children = inner.extents }
