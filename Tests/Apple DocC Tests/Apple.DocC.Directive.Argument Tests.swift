@@ -76,6 +76,14 @@ struct `Apple.DocC.Directive.Argument Tests` {
     }
 
     @Test
+    func `an argument without a name has the range of its value`() throws {
+        let source = "@T(0:00, \"b c\")\n"
+        let extents = try located(source).arguments.map { try #require($0.extent) }
+        #expect(extents.map { text($0.range, in: source) } == ["0:00", "\"b c\""])
+        #expect(extents.allSatisfy { $0.name == nil && $0.value == $0.range })
+    }
+
+    @Test
     func `a directive inside directives gives the ranges in the whole source`() throws {
         let source = "@Row {\n    @Column {\n        @Image(source: \"a.png\",\n            alt: b)\n    }\n}\n"
         let row = try located(source)
