@@ -77,11 +77,15 @@ extension Apple.DocC.Aside {
     ) -> [CommonMark.Extent] {
         guard case .paragraph(let before) = quote.first, case .text(let text) = before.first,
             case .paragraph(let after) = blocks.first, case .text(let rest) = after.first,
-            text.utf8.count > rest.utf8.count, let extent = extents.first?.children.first
+            text.utf8.count > rest.utf8.count, let extent = extents.first?.children.first,
+            let place = parser.extent(
+                of: (text.utf8.count - rest.utf8.count)..<text.utf8.count,
+                of: extent,
+                in: markdown
+            )
         else { return extents }
-        let part = (text.utf8.count - rest.utf8.count)..<text.utf8.count
         var extents = extents
-        extents[0].children[0] = parser.extent(of: part, of: extent, in: markdown)
+        extents[0].children[0] = place
         return extents
     }
 }
