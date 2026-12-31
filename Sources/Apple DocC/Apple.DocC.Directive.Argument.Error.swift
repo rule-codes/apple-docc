@@ -2,7 +2,7 @@ public import Apple
 public import Text
 
 extension Apple.DocC.Directive.Argument {
-    public enum Error: Swift.Error, Sendable {
+    public enum Error: Swift.Error {
         case missingComma(Text.Range?)
         case missingValue(Text.Range?)
         case repeatedName(String, Text.Range?)

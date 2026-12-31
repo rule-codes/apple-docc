@@ -51,3 +51,6 @@ extension Apple.DocC.Directive.Start {
         }
     }
 }
+
+extension Apple.DocC.Directive.Start: Swift.Equatable {}
+extension Apple.DocC.Directive.Start: Swift.Hashable {}
